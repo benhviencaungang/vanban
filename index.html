@@ -65,7 +65,7 @@ code{background:var(--paper);padding:1px 5px;border-radius:4px;font-size:.92em;o
     <li><b>Cách tách.</b> File trộn thư của Word thường tách được ngay bằng “Theo ngắt section”. Nếu chỉ ra 1 bản, chọn “Bản mới bắt đầu ở dòng có chữ” và gõ chữ luôn có ở đầu mỗi bản, ví dụ <code>CỘNG HÒA XÃ HỘI</code>.</li>
     <li><b>Thông tin cần lấy.</b> Mỗi trường có tên, <i>chữ đứng trước</i> và <i>chữ đứng sau</i> giá trị. Ví dụ dòng “Số: 01/QĐ-BVĐKKV”: đứng trước là <code>Số:</code>, đứng sau là <code>/</code>, kết quả là <code>01</code>. Có nhiều khả năng thì ngăn bằng dấu <code>|</code>, ví dụ <code>Ông|Bà</code>. Để trống ô “đứng sau” nghĩa là lấy tới hết dòng.</li>
     <li><b>Mẫu tên file.</b> Ghi tên trường trong ngoặc nhọn, ví dụ <code>{so}/QĐ.BVĐKKV {ten}</code>. Có sẵn <code>{stt}</code> là số thứ tự.</li>
-    <li>Xem bảng, sửa ô nào sai, rồi bấm <b>Tải tất cả (.zip)</b>.</li>
+    <li><b>Sửa và điền.</b> Bấm vào ô số hoặc tên trong bảng để sửa. Khi bật “Ghi số và tên vào file Word”, file tải về sẽ in đúng giá trị bạn sửa. Với trường có tích “tự đánh tiếp”, gõ 100 vào một ô trống thì các ô trống phía dưới tự thành 101, 102… Bấm <b>Xem</b> để xem trước, rồi bấm <b>Tải tất cả (.zip)</b>.</li>
   </ol>
   <p>Cài đặt được nhớ trên trình duyệt này cho lần sau. Bấm “Mẫu quyết định” để quay về cài đặt ban đầu.</p>
 </details>
@@ -147,8 +147,16 @@ td input:hover,td input:focus{border-color:var(--line);background:var(--bg)}
 td input.gen{color:var(--red);background:var(--redbg)}
 td input.miss{background:var(--redbg)}
 td.fn{color:var(--mute);font-size:13px;overflow-wrap:anywhere;min-width:12em}
-td.act{width:5.5em;text-align:right}
+td.act{width:9em;text-align:right;white-space:nowrap}
 td.act button{min-height:40px;padding:0 12px}
+td.act button+button{margin-left:6px}
+td input.edit{box-shadow:inset 0 0 0 2px var(--ok)}
+tr.cur td{background:var(--paper)}
+.wopt{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 6px;font-size:15px}
+.wopt input{width:20px;height:20px;accent-color:var(--red)}
+.wopt span{color:var(--mute);font-size:13px}
+.legend span{display:block;margin-top:4px}
+.legend i.g{background:transparent;border:2px solid var(--ok)}
 .empty{padding:34px 12px;text-align:center;color:var(--mute);background:var(--paper);border-radius:12px}
 .legend{font-size:13px;color:var(--mute);margin:10px 0 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--redbg);border:1px solid var(--red);vertical-align:-1px;margin-right:4px}
@@ -158,9 +166,10 @@ td.act button{min-height:40px;padding:0 12px}
   <h2 id="count">Danh sách file<small>Chưa có file nào</small></h2>
   <button class="primary" id="all" disabled>Tải tất cả (.zip)</button>
 </div>
+<label class="wopt"><input type="checkbox" id="write"> Ghi số và tên vào file Word <span>(sửa ô nào thì file Word in ra đúng giá trị đó)</span></label>
 <p class="msg" id="msg" role="status"></p>
 <div id="list"><div class="empty">Chọn file ở trên để xem từng bản sẽ được tách ra.</div></div>
-<p class="legend" id="legend" hidden><i></i>Ô tô đỏ: giá trị trống trong văn bản (đã thay bằng số thứ tự nếu bạn chọn). Bấm vào ô để sửa trước khi tải.</p>
+<p class="legend" id="legend" hidden><span><i></i>Ô đỏ: trong văn bản đang trống, số được tự đánh tiếp theo số ở dòng phía trên. Gõ một số, ví dụ 100, thì các ô trống bên dưới tự thành 101, 102…</span><span><i class="g"></i>Ô viền xanh: bạn đã sửa. Bấm “Xem” để xem nội dung file Word sẽ in ra.</span></p>
 
 <style>
 .foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:14px;color:var(--mute)}
@@ -208,11 +217,11 @@ function msg(t,cls=''){const m=$('msg');m.textContent=t;m.className='msg '+cls}
 /* ---------- settings UI ---------- */
 function drawFields(){
   $('fields').innerHTML='<div class="f head"><span>Tên trường</span><span>Chữ đứng trước</span><span>Chữ đứng sau</span><span>Nếu trống</span><span></span></div>'+
-  cfg.fields.map((f,i)=>`<div class="f"><input type="text" class="k" data-i="${i}" data-p="k" value="${esc(f.k)}" aria-label="Tên trường" spellcheck="false"><input type="text" data-i="${i}" data-p="a" value="${esc(f.a)}" placeholder="Đứng trước" aria-label="Chữ đứng trước" spellcheck="false"><input type="text" data-i="${i}" data-p="b" value="${esc(f.b)}" placeholder="Đứng sau (trống = hết dòng)" aria-label="Chữ đứng sau" spellcheck="false"><label class="c"><input type="checkbox" data-i="${i}" data-p="auto" ${f.auto?'checked':''}> dùng STT</label><button class="ghost x" data-del="${i}" aria-label="Xoá trường">×</button></div>`).join('');
+  cfg.fields.map((f,i)=>`<div class="f"><input type="text" class="k" data-i="${i}" data-p="k" value="${esc(f.k)}" aria-label="Tên trường" spellcheck="false"><input type="text" data-i="${i}" data-p="a" value="${esc(f.a)}" placeholder="Đứng trước" aria-label="Chữ đứng trước" spellcheck="false"><input type="text" data-i="${i}" data-p="b" value="${esc(f.b)}" placeholder="Đứng sau (trống = hết dòng)" aria-label="Chữ đứng sau" spellcheck="false"><label class="c"><input type="checkbox" data-i="${i}" data-p="auto" ${f.auto?'checked':''}> tự đánh tiếp</label><button class="ghost x" data-del="${i}" aria-label="Xoá trường">×</button></div>`).join('');
   hint();
 }
 function hint(){const ks=cfg.fields.map(f=>f.k).filter(Boolean);$('tplHint').innerHTML='Dùng '+['stt',...ks].map(k=>'<code>{'+esc(k)+'}</code>').join(', ')+'. Dấu <code>/</code> và các ký tự Windows không cho phép sẽ được đổi thành <code>-</code>.'}
-function drawCfg(){$('mode').value=cfg.mode;$('startTxt').value=cfg.startTxt;$('startTxt').hidden=cfg.mode!=='start';$('tpl').value=cfg.tpl;drawFields()}
+function drawCfg(){$('write').checked=writeOn();$('mode').value=cfg.mode;$('startTxt').value=cfg.startTxt;$('startTxt').hidden=cfg.mode!=='start';$('tpl').value=cfg.tpl;drawFields()}
 
 /* ---------- splitting ---------- */
 function split(){
@@ -233,21 +242,53 @@ function split(){
     .filter(r=>r.lines.join('').trim()||r.els.some(e=>e.localName==='tbl'));
   extract();
 }
-function grab(lines,f){
+function mkRe(f){
   const alt=s=>s.split('|').filter(x=>x!=='').map(reEsc).join('|');
   const A=alt(f.a||''),B=alt(f.b||'');
-  const re=new RegExp((A?'(?:'+A+')\\s*':'^\\s*')+(B?'(.*?)\\s*(?:'+B+')':'(.*)$'));
-  for(const l of lines){const m=l.match(re);if(m){const v=m[1].trim();if(v||B)return{v,line:l}}}
+  return {B:!!B,re:new RegExp((A?'('+A+')':'^()')+'(\\s*)'+(B?'(.*?)(\\s*)('+B+')':'(.*?)(\\s*)()$'),'d')};
+}
+function grab(lines,f){
+  const {B,re}=mkRe(f);
+  for(let li=0;li<lines.length;li++){const m=lines[li].match(re);if(m){const v=m[3].trim();if(v||B)return{v,li}}}
   return null;
 }
+/* where to write val in text t: returns [start,end,newText] or null */
+function spot(t,f,val,orig){
+  const m=t.match(mkRe(f).re);if(!m)return null;
+  const I=m.indices;
+  if(orig){const s=I[3][0],v=m[3],lead=v.length-v.trimStart().length,trail=v.length-v.trimEnd().length;return[s+lead,I[3][1]-trail,val]}
+  const s=I[2][0],e=I[4][1],gap=e>s;
+  return[s,e,(gap?' ':'')+val];
+}
+const inc=s=>{const m=String(s).match(/^(.*?)(\d+)(\D*)$/);if(!m)return null;const n=String(+m[2]+1).padStart(m[2].length,'0');return m[1]+n+m[3]};
 function extract(){
   const w=Math.max(2,String(recs.length).length);
   recs.forEach((r,i)=>{
-    r.v={stt:String(i+1).padStart(w,'0')};r.flag={};
-    for(const f of cfg.fields){if(!f.k)continue;const g=grab(r.lines,f);let v=g?g.v:'';
-      if(!v&&f.auto){v=r.v.stt;r.flag[f.k]='gen'}else if(!v)r.flag[f.k]='miss';r.v[f.k]=v}
+    r.v={stt:String(i+1).padStart(w,'0')};r.orig={};r.li={};r.man=r.man||{};
+    for(const f of cfg.fields){if(!f.k)continue;const g=grab(r.lines,f);r.orig[f.k]=g?g.v:'';if(g)r.li[f.k]=g.li}
   });
-  render();preview();
+  fill();render();preview();
+}
+/* final values: manual > original > auto-continue */
+function fill(){
+  for(const f of cfg.fields){if(!f.k)continue;const k=f.k;let prev=null;
+    recs.forEach(r=>{r.flag=r.flag||{};delete r.flag[k];let v;
+      if(k in r.man){v=r.man[k];r.flag[k]='edit'}
+      else if(r.orig[k])v=r.orig[k];
+      else if(f.auto){v=(prev!=null&&inc(prev))||r.v.stt;r.flag[k]='gen'}
+      else{v='';r.flag[k]='miss'}
+      r.v[k]=v;if(v)prev=v;});
+  }
+}
+const writeOn=()=>cfg.write!==false;
+/* the record's lines as Word will print them */
+function outLines(r){
+  const lines=r.lines.slice(),marks={};
+  if(!writeOn()){for(const f of cfg.fields)if(f.k&&r.li[f.k]!=null)(marks[r.li[f.k]]=marks[r.li[f.k]]||[]).push({k:f.k,v:r.orig[f.k]});return{lines,marks}}
+  for(const f of cfg.fields){const k=f.k;if(!k||r.li[k]==null)continue;const li=r.li[k],val=r.v[k]??'';
+    if(val!==r.orig[k]){const sp=spot(lines[li],f,val,r.orig[k]);if(sp)lines[li]=lines[li].slice(0,sp[0])+sp[2]+lines[li].slice(sp[1])}
+    (marks[li]=marks[li]||[]).push({k,v:val.trim()});}
+  return{lines,marks};
 }
 
 /* ---------- output UI ---------- */
@@ -263,19 +304,20 @@ function render(){
   $('count').innerHTML='Danh sách file<small>'+(recs.length?recs.length+' file sẽ được tạo':'Chưa có file nào')+'</small>';
   if(!recs.length){$('list').innerHTML='<div class="empty">'+(src?'Không tìm thấy bản nào. Thử đổi cách tách ở bước 1.':'Chọn file ở trên để xem từng bản sẽ được tách ra.')+'</div>';return}
   $('list').innerHTML='<div class="tw"><table class="stack"><thead><tr><th>#</th>'+ks.map(k=>'<th>'+esc(k)+'</th>').join('')+'<th>Tên file</th><th></th></tr></thead><tbody>'+
-    recs.map((r,i)=>`<tr><td class="n">${i+1}</td>${ks.map(k=>`<td><input data-r="${i}" data-k="${esc(k)}" value="${esc(r.v[k]??'')}" class="${r.flag[k]||''}" aria-label="${esc(k)} ${i+1}"></td>`).join('')}<td class="fn" id="fn${i}">${esc(fname(r))}</td><td class="act"><button class="ghost" data-dl="${i}">Tải</button></td></tr>`).join('')+'</tbody></table></div>';
+    recs.map((r,i)=>`<tr id="row${i}"><td class="n">${i+1}</td>${ks.map(k=>`<td data-l="${esc(k)}"><input data-r="${i}" data-k="${esc(k)}" value="${esc(r.v[k]??'')}" class="${r.flag[k]||''}" aria-label="${esc(k)} ${i+1}"></td>`).join('')}<td class="fn" id="fn${i}" data-l="Tên file">${esc(fname(r))}</td><td class="act"><button class="ghost" data-pv="${i}">Xem</button><button class="ghost" data-dl="${i}">Tải</button></td></tr>`).join('')+'</tbody></table></div>';
   if(recs.length===1&&cfg.mode==='sect')msg('Chỉ tìm thấy 1 bản. File này có thể không có ngắt section: thử chọn “Bản mới bắt đầu ở dòng có chữ…” ở bước 1.','err');
 }
 function refreshNames(){recs.forEach((r,i)=>{const c=$('fn'+i);if(c)c.textContent=fname(r)})}
 function preview(){
   $('pv').hidden=!recs.length;if(!recs.length)return;
   pvI=Math.min(Math.max(pvI,0),recs.length-1);const r=recs[pvI];
-  $('pvWhich').textContent='bản '+(pvI+1)+'/'+recs.length;
-  const hits=[];for(const f of cfg.fields){if(!f.k)continue;const g=grab(r.lines,f);if(g&&g.v)hits.push({k:f.k,v:g.v,line:g.line})}
-  $('pvBody').innerHTML=r.lines.filter(l=>l.trim()).slice(0,60).map(l=>{
-    let h=esc(l);
-    for(const x of hits.filter(x=>x.line===l)){const e=esc(x.v);const at=h.indexOf(e);if(at>=0)h=h.slice(0,at)+'<mark>'+e+'<small>'+esc(x.k)+'</small></mark>'+h.slice(at+e.length)}
-    return '<p>'+h+'</p>'}).join('');
+  $('pvWhich').textContent='bản '+(pvI+1)+'/'+recs.length+' · '+fname(r);
+  document.querySelectorAll('tr.cur').forEach(t=>t.classList.remove('cur'));const tr=$('row'+pvI);if(tr)tr.classList.add('cur');
+  const {lines,marks}=outLines(r);const out=[];
+  lines.forEach((l,li)=>{if(!l.trim()||out.length>=60)return;let h=esc(l);
+    for(const x of marks[li]||[]){if(!x.v)continue;const e=esc(x.v);const at=h.indexOf(e);if(at>=0)h=h.slice(0,at)+'<mark>'+e+'<small>'+esc(x.k)+'</small></mark>'+h.slice(at+e.length)}
+    out.push('<p>'+h+'</p>')});
+  $('pvBody').innerHTML=out.join('');
 }
 
 /* ---------- build & save ---------- */
@@ -290,12 +332,28 @@ function build(r){
     b.appendChild(c);
   }
   if(r.sect)b.appendChild(d.importNode(r.sect,true));
+  if(writeOn())writeVals(r,b);
   let out=new XMLSerializer().serializeToString(d);
   if(!/^<\?xml/.test(out))out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+out;
   const z=new JSZip();
   src.forEach((p,f)=>{if(!f.dir&&p!=='word/document.xml')z.file(p,f.async('uint8array'))});
   z.file('word/document.xml',out);
   return z.generateAsync({type:'blob',compression:'DEFLATE'});
+}
+function parasOf(els){const out=[];for(const el of els){if(el.localName==='p')out.push(el);else for(const p of el.getElementsByTagNameNS(W,'p'))out.push(p)}return out}
+function writeVals(r,b){
+  const ps=parasOf(Array.from(b.childNodes).filter(n=>n.nodeType===1&&n.localName!=='sectPr'));
+  for(const f of cfg.fields){const k=f.k;if(!k||r.li[k]==null)continue;const val=r.v[k]??'';if(val===r.orig[k])continue;
+    const p=ps[r.li[k]];if(!p)continue;
+    const ts=Array.from(p.getElementsByTagNameNS(W,'t'));const txt=ts.map(t=>t.textContent).join('');
+    const sp=spot(txt,f,val,r.orig[k]);if(!sp)continue;
+    const [s,e,nt]=sp;let pos=0,i0=ts.findIndex(t=>{const ne=pos+t.textContent.length;pos=ne;return ne>s});
+    if(i0<0)i0=ts.length-1;if(i0<0)continue;
+    pos=0;ts.forEach((t,i)=>{const L=t.textContent.length,ns=pos;pos+=L;const T=t.textContent;
+      if(i===i0)t.textContent=T.slice(0,Math.max(0,s-ns))+nt+T.slice(Math.min(Math.max(e-ns,0),L));
+      else if(i>i0&&ns<e)t.textContent=T.slice(Math.min(e-ns,L));else return;
+      t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')});
+  }
 }
 async function save(filename,blob){
   if(dl){try{await dl.save({filename,data:blob});return true}catch(e){msg(e&&e.code==='declined'?'Bạn đã huỷ lưu file.':'Không lưu được file: '+(e&&(e.message||e.code)||'lỗi'),e&&e.code==='declined'?'':'err');return false}}
@@ -334,7 +392,7 @@ async function load(file){
     finalSect=tops.length&&tops[tops.length-1].localName==='sectPr'?tops.pop():null;
     baseName=file.name.replace(/\.docx$/i,'');
     $('dropTitle').textContent=file.name;$('dropSub').textContent='Bấm để chọn file khác';
-    pvI=0;msg('');split();
+    pvI=0;msg('');recs=[];split();
     if(recs.length>1)msg('Đã tìm thấy '+recs.length+' bản.','ok');
   }catch(e){src=null;doc=null;recs=[];render();preview();msg(e.message||'Có lỗi khi đọc file.','err')}
 }
@@ -357,7 +415,12 @@ $('addF').addEventListener('click',()=>{let n=cfg.fields.length+1;while(cfg.fiel
 $('preset').addEventListener('click',()=>{cfg=JSON.parse(JSON.stringify(PRESET));store();drawCfg();split()});
 $('pvPrev').addEventListener('click',()=>{pvI--;preview()});
 $('pvNext').addEventListener('click',()=>{pvI++;preview()});
-$('list').addEventListener('input',e=>{const t=e.target;if(t.dataset.k==null)return;const r=recs[+t.dataset.r];r.v[t.dataset.k]=t.value;delete r.flag[t.dataset.k];t.className='';refreshNames()});
+$('list').addEventListener('input',e=>{const t=e.target;if(t.dataset.k==null)return;const i=+t.dataset.r,k=t.dataset.k;
+  recs[i].man[k]=t.value;fill();
+  document.querySelectorAll('#list input[data-k]').forEach(inp=>{const r=recs[+inp.dataset.r],kk=inp.dataset.k;if(inp!==t)inp.value=r.v[kk]??'';inp.className=r.flag[kk]||''});
+  refreshNames();pvI=i;preview()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;pvI=+b.dataset.pv;preview();$('pv').scrollIntoView({behavior:'smooth',block:'start'})});
+$('write').addEventListener('change',e=>{cfg.write=e.target.checked;store();preview()});
 $('list').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;const r=recs[+b.dataset.dl];b.disabled=true;try{const blob=await build(r);if(await save(fname(r),blob))msg('Đã lưu '+fname(r),'ok')}catch(err){msg('Có lỗi: '+err.message,'err')}b.disabled=false});
 $('all').addEventListener('click',saveAll);
 drawCfg();
